@@ -101,11 +101,11 @@ SHA-256 ofrece una huella muy robusta para esta tarea, pero una coincidencia de 
 - La aplicación escucha en `127.0.0.1`, para utilizarse en el mismo equipo. El servidor integrado no está pensado para publicarse en internet.
 - No sustituye una copia de seguridad. Conserva la carpeta de cuarentena y su manifiesto si quieres restaurar una operación.
 
-## Demostración para una exposición
+## Probar con archivos de ejemplo
 
 Ejecuta `py app.py --demo` o abre `DEMO_WINDOWS.bat`. Se crean 11 archivos ficticios y se inicia su análisis: aparecen tres grupos y cuatro copias adicionales. Hay dos archivos llamados `informe.txt` con contenido distinto que no forman un grupo entre sí. Revisa un grupo, aparta una copia y restáurala desde el historial. Exporta un CSV para mostrar que los resultados se pueden conservar.
 
-La [guía de exposición](docs/EXPOSICION.md) incluye un guion para dos personas, una demostración de aproximadamente dos minutos y respuestas a preguntas habituales. La [guía de arquitectura](docs/ARQUITECTURA.md) explica los módulos y las decisiones técnicas.
+La [guía de arquitectura](docs/ARQUITECTURA.md) explica los módulos y las decisiones técnicas.
 
 ## Pruebas
 

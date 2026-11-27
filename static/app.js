@@ -62,6 +62,7 @@ function setTab(tab) {
   document.querySelectorAll(".tab-panel").forEach((panel) => {panel.hidden = panel.id !== `panel-${tab}`;});
   $("breadcrumb").textContent = {analisis: "Análisis de archivos", cuarentena: "Historial de cuarentena", "como-funciona": "Cómo funciona"}[tab];
   history.replaceState(null, "", `#${tab}`);
+  window.scrollTo(0, 0);
   syncSelection();
 }
 
