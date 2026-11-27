@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#157763">
+  <meta name="description" content="Encuentra archivos duplicados por su contenido. Revisa, aparta y restaura tus copias con una herramienta local y de código abierto.">
+  <title>ArchivoClaro · Tus archivos, en orden</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><rect x="7" y="7" width="13" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8v12h16V8M3 4h18v4H3ZM9 12h6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8ZM14 3v5h5M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 3v4M18 5h4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><path d="m5 4-3 10v6h20v-6L19 4ZM2 14h20M16 17h.01M19 17h.01"/></symbol>
+  </defs></svg>
+
+  <aside class="sidebar">
+    <a class="brand" href="#analisis" aria-label="ArchivoClaro, inicio">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span class="brand-dot"></span></span>
+      <span>Archivo<span class="brand-light">Claro</span><small>MENOS COPIAS, MÁS ORDEN</small></span>
+    </a>
+    <div class="nav-label">TU HERRAMIENTA</div>
+    <nav class="nav" aria-label="Secciones">
+      <button class="nav-item active" type="button" data-tab="analisis" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Análisis<span class="nav-indicator"></span></button>
+      <button class="nav-item" type="button" data-tab="cuarentena"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Cuarentena<span id="history-badge" class="nav-badge" hidden>0</span></button>
+      <button class="nav-item" type="button" data-tab="como-funciona"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Cómo funciona</button>
+    </nav>
+    <div class="sidebar-note"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><strong>Tus archivos se quedan contigo.</strong><p>El análisis sucede en tu computadora. Sin subir documentos a internet.</p></div>
+    <footer class="sidebar-footer"><span class="status-dot"></span>Código abierto · Licencia MIT<small>ArchivoClaro · v1.0</small></footer>
+  </aside>
+
+  <main id="main" class="main">
+    <header class="topbar"><div><span class="topbar-label">ORGANIZA CON CONFIANZA</span><span class="topbar-divider">/</span><span id="breadcrumb">Análisis de archivos</span></div><span class="local-pill"><span class="status-dot"></span>Funciona localmente</span></header>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span id="notice-text"></span><button id="dismiss-notice" class="icon-button" type="button" aria-label="Cerrar aviso"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+
+    <section id="panel-analisis" class="tab-panel" aria-labelledby="analysis-title">
+      <div class="hero"><div><div class="eyebrow">UN LUGAR PARA CADA ARCHIVO</div><h1 id="analysis-title">Tus archivos, <span>más claros.</span></h1><p>Encuentra copias con el mismo contenido, aunque tengan otro nombre.<br class="desktop-break"> Tú decides qué conservar y qué apartar.</p></div><div class="hero-symbol" aria-hidden="true"><span class="symbol-sheet back"></span><span class="symbol-sheet front"><svg class="icon"><use href="#i-check"/></svg></span><span class="symbol-spark">✦</span></div></div>
+
+      <section class="scan-card" aria-label="Elegir carpeta">
+        <div class="section-heading"><div class="heading-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></div><div><h2>¿Qué carpeta quieres revisar?</h2><p>Pega la ruta de una carpeta de esta computadora.</p></div><span id="demo-chip" class="tag demo-tag" hidden>DEMO</span></div>
+        <form id="scan-form">
+          <label class="sr-only" for="folder-path">Ruta de la carpeta</label>
+          <div class="path-row"><div class="path-input-wrap"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><input id="folder-path" name="path" type="text" placeholder="Ej. C:\Users\TuNombre\Downloads" autocomplete="off" spellcheck="false" required></div><button id="scan-button" class="button primary" type="submit" disabled><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Analizar carpeta</span></button></div>
+          <div class="scan-options"><label class="check-label"><input id="recursive" type="checkbox" checked><span>Incluir subcarpetas</span></label><button id="demo-button" class="text-button" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Probar con archivos de ejemplo<svg class="icon arrow-small" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+        </form>
+        <p class="scan-hint"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Analizar no modifica tus archivos. Ninguna copia se selecciona automáticamente.</p>
+      </section>
+
+      <div class="stats-grid" aria-label="Resumen del análisis">
+        <article class="stat-card"><div class="stat-label">Archivos revisados<svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></div><div id="stat-files" class="stat-value">—</div><p>Dentro de la carpeta elegida</p></article>
+        <article class="stat-card"><div class="stat-label">Grupos idénticos<svg class="icon" aria-hidden="true"><use href="#i-stack"/></svg></div><div id="stat-groups" class="stat-value">—</div><p>Coincidencias por contenido</p></article>
+        <article class="stat-card"><div class="stat-label">Copias adicionales<svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div><div id="stat-copies" class="stat-value">—</div><p>Además de una copia por grupo</p></article>
+        <article class="stat-card accent"><div class="stat-label">Espacio duplicado<svg class="icon" aria-hidden="true"><use href="#i-drive"/></svg></div><div id="stat-space" class="stat-value">—</div><p>Potencialmente recuperable</p></article>
+      </div>
+
+      <section class="results-section" aria-labelledby="results-title">
+        <div class="results-heading"><div><h2 id="results-title">Resultados del análisis <span id="result-count" class="count-pill" hidden>0</span></h2><p id="result-subtitle">Primero elige una carpeta para encontrar sus copias.</p></div><div class="results-actions"><button id="suggest-button" class="button secondary small" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Marcar copias extra</button><button id="export-button" class="button secondary small" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>CSV</button></div></div>
+        <div id="busy-state" class="empty-state busy-state" aria-live="polite" hidden><span class="spinner large" aria-hidden="true"></span><h3 id="busy-title">Comparando el contenido…</h3><p id="busy-description">Los archivos grandes pueden tardar un poco. Puedes dejar esta ventana abierta.</p></div>
+        <div id="empty-state" class="empty-state"><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span><h3 id="empty-title">El orden empieza con una mirada.</h3><p id="empty-description">Elige una carpeta y ArchivoClaro buscará archivos que tengan exactamente el mismo contenido.</p><span class="empty-footnote">Mismo contenido. Sin importar el nombre.</span></div>
+        <div id="groups" class="groups"></div>
+        <details id="warnings" class="warnings" hidden><summary><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span id="warnings-title">Archivos omitidos</span></summary><ul id="warnings-list"></ul></details>
+        <div id="scan-meta" class="scan-meta" hidden><span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="scan-time"></span></span><span>Comparación por tamaño + SHA-256</span></div>
+      </section>
+    </section>
+
+    <section id="panel-cuarentena" class="tab-panel" aria-labelledby="history-title" hidden>
+      <div class="page-heading"><div class="eyebrow">PUEDES VOLVER ATRÁS</div><h1 id="history-title">Copias <span>apartadas.</span></h1><p>Revisa las operaciones de la carpeta analizada y restaura sus archivos.</p></div>
+      <div class="info-banner"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><p><strong>Apartar no es eliminar.</strong> Las copias se guardan en <code>.archivoclaro-quarantine</code>, dentro de la misma carpeta. Siguen ocupando espacio en el disco. ArchivoClaro no realiza borrados definitivos.</p></div>
+      <div id="history-root" class="history-root"></div>
+      <div id="history-list" class="history-list"></div>
+      <div id="history-empty" class="empty-state"><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><h3>Todavía no hay copias apartadas.</h3><p>Cuando revises y apartes archivos, podrás restaurarlos desde aquí.</p></div>
+    </section>
+
+    <section id="panel-como-funciona" class="tab-panel" aria-labelledby="explain-title" hidden>
+      <div class="page-heading"><div class="eyebrow">SENCILLO POR FUERA. TRANSPARENTE POR DENTRO.</div><h1 id="explain-title">Compara el contenido.<br><span>Conserva el control.</span></h1><p>ArchivoClaro busca copias exactas. No compara si dos fotos se parecen ni si dos documentos hablan de lo mismo.</p></div>
+      <div class="steps-grid">
+        <article class="explain-card"><span class="step-number">01</span><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><h2>Primero, el tamaño.</h2><p>Se recorre la carpeta y se agrupan los archivos por su tamaño. Si dos archivos tienen tamaños diferentes, no pueden ser copias exactas.</p></article>
+        <article class="explain-card"><span class="step-number">02</span><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><h2>Después, la huella.</h2><p>Para los candidatos del mismo tamaño se calcula SHA-256, una huella de su contenido. Los que coinciden se muestran en un mismo grupo.</p></article>
+        <article class="explain-card"><span class="step-number">03</span><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg><h2>Tú tienes la última palabra.</h2><p>Seleccionas las copias que quieres apartar. La herramienta verifica otra vez el contenido y conserva al menos una copia en cada grupo.</p></article>
+      </div>
+      <div class="explain-columns"><article class="content-card"><h2>Una huella, muchos nombres</h2><div class="fingerprint-example"><div><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>informe.txt</div><div><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>informe - copia.txt</div><div class="hash-example"><span>MISMO SHA-256</span><code>9f86d081…</code></div></div><p>El nombre y la ubicación pueden cambiar sin cambiar el contenido. Por eso se analiza el archivo y no solo su nombre.</p><p class="fine-print">SHA-256 es una huella criptográfica, no un cifrado. Una coincidencia es una evidencia práctica muy fuerte; no es una prueba matemática de que las colisiones sean imposibles.</p></article>
+      <article class="content-card"><h2>Lo que conviene saber</h2><ul class="check-list"><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Se necesita permiso para leer la carpeta y para mover los archivos seleccionados.</span></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Los enlaces y la propia cuarentena se omiten. Los archivos vacíos se cuentan, pero no se agrupan como duplicados.</span></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Restaurar devuelve los archivos a sus rutas originales y nunca sobrescribe otro archivo.</span></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Las carpetas muy grandes requieren más tiempo porque hay que leer su contenido.</span></li></ul></article></div>
+      <div class="open-source-note"><span class="heading-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><div><h2>Abierto para aprender y mejorar.</h2><p>Python, HTML, CSS y JavaScript. Sin servicios externos ni dependencias de terceros. Publicado con licencia MIT.</p></div></div>
+    </section>
+
+    <footer class="main-footer"><span>Hecho para encontrar claridad, una carpeta a la vez.</span><span>Local. Reversible. Abierto.</span></footer>
+  </main>
+
+  <div id="selection-bar" class="selection-bar" hidden><div class="selection-summary"><span class="selection-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div><strong id="selection-count">0 copias seleccionadas</strong><span id="selection-size">0 B para apartar</span></div></div><div class="selection-actions"><button id="clear-selection" class="text-button" type="button">Desmarcar</button><button id="quarantine-button" class="button primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Apartar copias</button></div></div>
+
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description"><form method="dialog"><div class="dialog-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div><h2 id="dialog-title">¿Apartar las copias seleccionadas?</h2><p id="dialog-description"></p><div id="dialog-detail" class="dialog-detail"></div><p id="dialog-note" class="dialog-note"></p><div class="dialog-actions"><button class="button secondary" value="cancel" autofocus>Cancelar</button><button id="confirm-action" class="button primary" value="confirm">Apartar copias</button></div></form></dialog>
+  <div id="live-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
