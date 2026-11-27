@@ -6,6 +6,7 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 from archivoclaro import core
@@ -290,6 +291,92 @@ class ArchivoClaroTests(unittest.TestCase):
             core.scan_directory("")
         with self.assertRaises(ValueError):
             core.scan_directory(self.root / "missing")
+
+    @staticmethod
+    def changed_stat(info, **changes):
+        fields = {name: getattr(info, name) for name in dir(info) if name.startswith("st_")}
+        fields.update(changes)
+        return SimpleNamespace(**fields)
+
+    def test_windows_stat_and_fstat_ctime_can_differ_through_full_workflow(self):
+        # Reproduce CPython #157671 en cualquier sistema: ctime de ruta y de
+        # descriptor difieren, pero cada método devuelve un valor estable.
+        self.write("one.txt")
+        self.write("two.txt")
+        real_fstat = os.fstat
+
+        def descriptor_change_time(fd):
+            info = real_fstat(fd)
+            return self.changed_stat(info, st_ctime_ns=info.st_ctime_ns + 1000000)
+
+        with mock.patch.object(core, "_WINDOWS_STAT", True), mock.patch.object(core.os, "fstat", side_effect=descriptor_change_time):
+            scan = core.scan_directory(self.root)
+            self.assertEqual(scan["duplicate_files"], 1)
+            selected = scan["groups"][0]["files"][1]
+            operation = core.quarantine_files(scan, [selected["id"]])
+            self.assertFalse(Path(selected["path"]).exists())
+            core.restore_quarantine(self.root, operation["id"])
+            self.assertEqual(Path(selected["path"]).read_bytes(), b"contenido compartido\n")
+
+    def test_windows_descriptor_ctime_changes_during_read_are_rejected(self):
+        path = self.write("one.txt")
+        real_fstat = os.fstat
+        calls = 0
+
+        def changing_descriptor(fd):
+            nonlocal calls
+            calls += 1
+            info = real_fstat(fd)
+            return self.changed_stat(info, st_ctime_ns=info.st_ctime_ns + 1000000 + calls)
+
+        with mock.patch.object(core, "_WINDOWS_STAT", True), mock.patch.object(core.os, "fstat", side_effect=changing_descriptor):
+            with self.assertRaisesRegex(ValueError, "durante la lectura"):
+                core._hash_stable(path)
+
+    def test_windows_path_ctime_changes_during_read_are_rejected(self):
+        path = self.write("one.txt")
+        real_info = core._regular_info
+        calls = 0
+
+        def changing_path(item):
+            nonlocal calls
+            calls += 1
+            info = real_info(item)
+            return self.changed_stat(info, st_ctime_ns=info.st_ctime_ns + calls)
+
+        with mock.patch.object(core, "_WINDOWS_STAT", True), mock.patch.object(core, "_regular_info", side_effect=changing_path):
+            with self.assertRaisesRegex(ValueError, "durante la lectura"):
+                core._hash_stable(path)
+
+    def test_windows_path_and_descriptor_other_fields_must_match(self):
+        path = self.write("one.txt")
+        real_fstat = os.fstat
+        for field in ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_nlink"):
+            with self.subTest(field=field):
+                def mismatch(fd):
+                    info = real_fstat(fd)
+                    return self.changed_stat(info, **{field: getattr(info, field) + 1})
+                with mock.patch.object(core, "_WINDOWS_STAT", True), mock.patch.object(core.os, "fstat", side_effect=mismatch):
+                    with self.assertRaisesRegex(ValueError, "antes de leerlo"):
+                        core._hash_stable(path)
+
+    def test_windows_descriptor_ctime_changes_during_copy_preserve_source(self):
+        source = self.write("source.txt")
+        destination = self.root / "copied.txt"
+        digest = core._hash_stable(source)
+        real_fstat = os.fstat
+        calls_by_fd = {}
+
+        def changing_descriptor(fd):
+            calls_by_fd[fd] = calls_by_fd.get(fd, 0) + 1
+            info = real_fstat(fd)
+            return self.changed_stat(info, st_ctime_ns=info.st_ctime_ns + 1000000 + calls_by_fd[fd])
+
+        with mock.patch.object(core, "_WINDOWS_STAT", True), mock.patch.object(core.os, "fstat", side_effect=changing_descriptor):
+            with self.assertRaisesRegex(ValueError, "durante la copia"):
+                core._move_without_overwrite(source, destination, digest, source.stat().st_size)
+        self.assertTrue(source.exists())
+        self.assertFalse(destination.exists())
 
 
 if __name__ == "__main__":

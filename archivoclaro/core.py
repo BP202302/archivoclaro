@@ -24,6 +24,7 @@ IGNORED_DIRS = {QUARANTINE_DIR, ".git"}
 BLOCK_SIZE = 1024 * 1024
 MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 _MUTATION_LOCK = threading.RLock()
+_WINDOWS_STAT = os.name == "nt"
 
 
 def _utc_now() -> str:
@@ -86,6 +87,19 @@ def _signature(info: os.stat_result) -> tuple[int, ...]:
     )
 
 
+def _path_matches_descriptor(path_info: os.stat_result, descriptor_info: os.stat_result) -> bool:
+    """Compara ruta y descriptor sin mezclar significados de ctime en Windows.
+
+    CPython #157671: lstat puede dar creation-time y fstat change-time. Se
+    conserva ctime en las comprobaciones ruta/ruta y descriptor/descriptor.
+    https://github.com/python/cpython/issues/157671
+    """
+    if not _WINDOWS_STAT:
+        return _signature(path_info) == _signature(descriptor_info)
+    fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_nlink")
+    return all(getattr(path_info, field) == getattr(descriptor_info, field) for field in fields)
+
+
 def _regular_info(path: Path) -> os.stat_result:
     _assert_no_links(path)
     info = path.lstat()
@@ -105,12 +119,13 @@ def _hash_stable(path: Path, expected: tuple[int, ...] | None = None) -> str:
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     descriptor = os.open(path, flags)
     with os.fdopen(descriptor, "rb") as stream:
-        if _signature(os.fstat(stream.fileno())) != signature:
+        descriptor_before = os.fstat(stream.fileno())
+        if not _path_matches_descriptor(before, descriptor_before):
             raise ValueError(f"El archivo cambió antes de leerlo: {path}")
         digest = hashlib.sha256()
         for block in iter(lambda: stream.read(BLOCK_SIZE), b""):
             digest.update(block)
-        if _signature(os.fstat(stream.fileno())) != signature:
+        if _signature(os.fstat(stream.fileno())) != _signature(descriptor_before):
             raise ValueError(f"El archivo cambió durante la lectura: {path}")
     if _signature(_regular_info(path)) != signature:
         raise ValueError(f"El archivo cambió durante la lectura: {path}")
@@ -242,7 +257,8 @@ def _move_without_overwrite(source: Path, destination: Path, digest: str, size: 
     completed = False
     try:
         with os.fdopen(os.open(source, source_flags), "rb") as origin:
-            if _signature(os.fstat(origin.fileno())) != _signature(before):
+            descriptor_before = os.fstat(origin.fileno())
+            if not _path_matches_descriptor(before, descriptor_before):
                 raise ValueError(f"El archivo cambió antes de apartarlo: {source}")
             target_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
             with os.fdopen(os.open(destination, target_flags, 0o600), "wb") as target:
@@ -256,7 +272,7 @@ def _move_without_overwrite(source: Path, destination: Path, digest: str, size: 
                 os.fsync(target.fileno())
             if copied_hash.hexdigest() != digest:
                 raise ValueError(f"El contenido cambió antes de apartarlo: {source}")
-            if _signature(os.fstat(origin.fileno())) != _signature(before):
+            if _signature(os.fstat(origin.fileno())) != _signature(descriptor_before):
                 raise ValueError(f"El archivo cambió durante la copia: {source}")
         if _hash_stable(destination) != digest or _signature(_regular_info(source)) != _signature(before):
             raise ValueError(f"La verificación de la copia falló: {source}")
