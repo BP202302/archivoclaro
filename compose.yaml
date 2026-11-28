@@ -1,0 +1,15 @@
+# SFTPGo Community Edition: servidor de archivos de laboratorio.
+# Se comparte exclusivamente la carpeta .servidor/data.
+services:
+  sftpgo:
+    image: drakkan/sftpgo:v2.7.6
+    user: "${ARCHIVOCLARO_UID:-1000}:${ARCHIVOCLARO_GID:-1000}"
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:2022:2022"
+    volumes:
+      - ./.servidor/data:/srv/sftpgo
+      - ./.servidor/state:/var/lib/sftpgo
+    environment:
+      SFTPGO_DATA_PROVIDER__USERS_BASE_DIR: /srv/sftpgo/data
+    restart: "no"

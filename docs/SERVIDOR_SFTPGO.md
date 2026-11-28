@@ -1,0 +1,61 @@
+# Servidor de archivos compartidos: SFTPGo + ArchivoClaro
+
+SFTPGo Community Edition es el servidor de transferencia de archivos (AGPL-3.0; su interfaz incluye componentes con condiciones adicionales de licencia). ArchivoClaro (MIT) es una aplicación independiente que analiza el mismo almacenamiento local. No se utiliza Apache, ni se modifica el código de SFTPGo.
+
+## Componentes
+
+| Servicio | Puerto del equipo | Función |
+| --- | --- | --- |
+| SFTPGo WebAdmin | 8080 | Administrar usuarios y permisos |
+| SFTPGo WebClient | 8080 | Subir, descargar y consultar archivos |
+| SFTPGo SFTP | 2022 | Transferencia cifrada mediante SSH |
+| ArchivoClaro | 8765 | Detectar duplicados por tamaño y SHA-256 |
+
+El contenedor monta `.servidor/data` en `/srv/sftpgo`. El usuario virtual `aula` utiliza `/srv/sftpgo/data/aula` dentro del contenedor, que corresponde a `.servidor/data/data/aula` en el equipo anfitrión. ArchivoClaro se abre sobre esa última carpeta. La base de datos, claves del servidor y demás estado de SFTPGo se mantienen separados del directorio de archivos del usuario. No subir `.servidor` a GitHub.
+
+## Instalación y arranque
+
+Requisitos: Python 3.10+, Docker Engine con Docker Compose v2 en Linux o Docker Desktop con contenedores Linux en Windows, navegador y acceso a internet para descargar la imagen la primera vez. En Linux ejecuta como usuario normal autorizado a utilizar Docker, nunca como root. No uses un contexto Docker remoto. La imagen se fija en la versión Community `v2.7.6`.
+
+Desde la carpeta del repositorio:
+
+Linux:
+```bash
+python3 servidor_compartido.py
+```
+
+Windows:
+```powershell
+py servidor_compartido.py
+```
+
+El script crea las carpetas de laboratorio, arranca SFTPGo mediante Compose y abre el panel de ArchivoClaro con la carpeta compartida ya seleccionada. Si Docker no está disponible, el modo original de ArchivoClaro sigue funcionando.
+
+## Configuración inicial de SFTPGo
+
+1. Abre http://127.0.0.1:8080/web/admin y crea una cuenta de administrador con una contraseña fuerte y exclusiva. Puede tardar unos segundos en arrancar; revisa `docker compose -p archivoclaro-sftpgo logs sftpgo` si no abre.
+2. En Users, crea un usuario llamado `aula`, con otra contraseña fuerte y almacenamiento Local filesystem. Comprueba que Home Dir sea exactamente `/srv/sftpgo/data/aula` (ruta del contenedor). Permite listar, descargar y subir archivos. No otorgues privilegios de administrador al usuario.
+3. Abre http://127.0.0.1:8080/web/client e inicia sesión como `aula`. Puedes subir un archivo ficticio, y luego subir otra copia del mismo contenido con otro nombre.
+4. En http://127.0.0.1:8765 pulsa Analizar carpeta. Se deben encontrar las dos copias que se subieron a SFTPGo. El análisis no modifica los archivos.
+5. Para verificar SFTP desde otra terminal local, ejecuta `sftp -P 2022 aula@127.0.0.1`; verifica la clave del host antes de aceptarla. Usa `ls`, `put archivo.txt` y `get archivo.txt`. Sal con `bye`.
+
+Para demostrar cuarentena usa exclusivamente datos ficticios. El directorio .archivoclaro-quarantine está dentro de la carpeta compartida: en este laboratorio el usuario de prueba podría acceder a él. No se trata de un sistema de cuarentena multiusuario seguro. Evita modificar o transferir archivos concurrentemente durante las operaciones de cuarentena/restauración; no se actualizan cuotas de SFTPGo automáticamente. El apartamiento no libera espacio. Para producción se necesitaría aislamiento de cuarentena, control de concurrencia, cuotas y autenticación adicional de ArchivoClaro.
+
+## Linux sin entorno gráfico
+
+Arranca con `python3 servidor_compartido.py --no-browser`. Desde otra máquina con SSH autorizado al servidor Linux, utiliza `ssh -L 8080:127.0.0.1:8080 -L 8765:127.0.0.1:8765 -L 2022:127.0.0.1:2022 usuario@IP_DEL_SERVIDOR`. Mantén ese túnel abierto y abre los mismos enlaces en el navegador de la máquina cliente. No abras los puertos de ArchivoClaro a toda la red: su API es para uso local por un operador de confianza. Las interfaces HTTP son locales (no HTTPS); el túnel SSH protege el tránsito remoto. No uses el laboratorio como servicio público.
+
+## Detener y comprobar
+
+Ctrl+C cierra ArchivoClaro, pero deja SFTPGo en ejecución. Para detener el contenedor y conservar sus archivos:
+```bash
+python3 servidor_compartido.py detener
+```
+En Windows sustituye python3 por py. Usa `estado` para ver el contenedor y `panel` para reabrir ArchivoClaro sin iniciar otro contenedor. Los datos permanecen en .servidor; no los borres si quieres conservar la configuración o recuperar archivos.
+
+## Referencias
+
+- [SFTPGo Community Edition](https://github.com/drakkan/sftpgo)
+- [Instalación](https://docs.sftpgo.com/latest/installation/)
+- [Docker y volúmenes](https://docs.sftpgo.com/latest/docker/)
+- [Interfaces web](https://docs.sftpgo.com/latest/web-interfaces/)

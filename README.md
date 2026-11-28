@@ -6,6 +6,12 @@ ArchivoClaro es una herramienta de escritorio con interfaz en el navegador, escr
 
 El nombre del archivo no determina si es una copia. `informe.txt` e `informe-final-copia.txt` pueden contener exactamente los mismos datos; dos archivos llamados `informe.txt` en carpetas distintas pueden tener contenido diferente. ArchivoClaro compara tamaños y huellas SHA-256 para encontrar las copias.
 
+## Servidor de archivos compartidos (SFTPGo)
+
+El proyecto incluye un laboratorio de SFTPGo Community Edition, con almacenamiento compartido entre el servidor de archivos y ArchivoClaro. Permite transferir archivos por SFTP o mediante el cliente web y analizar los duplicados de la misma carpeta desde ArchivoClaro. No utiliza Apache. Para iniciar ambos componentes con Docker Compose v2 instalado, ejecuta `python3 servidor_compartido.py` (Linux) o `py servidor_compartido.py` (Windows).
+
+Consulta [implementación del servidor](docs/SERVIDOR_SFTPGO.md) para conocer los requisitos, la configuración de usuarios, los puertos, el almacenamiento y los límites de seguridad. El modo local original sigue disponible sin Docker.
+
 ## Qué puedes hacer
 
 - Analizar una carpeta y, opcionalmente, sus subcarpetas.

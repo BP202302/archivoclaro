@@ -16,3 +16,6 @@ build/
 *.egg-info/
 .env
 .env.*
+
+# Datos locales de SFTPGo: nunca versionar archivos, claves ni base de datos.
+.servidor/

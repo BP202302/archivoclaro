@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 import webbrowser
 
 from archivoclaro.demo import create_demo
@@ -13,12 +14,16 @@ from archivoclaro.server import AppState, make_server
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="ArchivoClaro: encuentra copias por su contenido y apártalas de forma reversible.")
-    parser.add_argument("--demo", action="store_true", help="crea y analiza una carpeta de ejemplos ficticios")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--demo", action="store_true", help="crea y analiza una carpeta de ejemplos ficticios")
+    source.add_argument("--folder", help="analiza esta carpeta al iniciar el panel")
     parser.add_argument("--port", type=int, default=8765, help="puerto del panel local (por defecto: 8765)")
     parser.add_argument("--no-browser", action="store_true", help="no abre el navegador automáticamente")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("el puerto debe estar entre 1 y 65535")
+    if args.folder and not Path(args.folder).expanduser().is_dir():
+        parser.error("la carpeta indicada no existe o no es un directorio")
     state = AppState()
     try:
         server = make_server(state, args.port)
@@ -34,6 +39,8 @@ def main() -> int:
             server.server_close()
             print(f"No se pudo crear la demostración: {exc}", file=sys.stderr)
             return 1
+    if args.folder:
+        state.scan_folder(str(Path(args.folder).expanduser().resolve()))
     url = f"http://127.0.0.1:{args.port}"
     print(f"\nArchivoClaro 1.0\nPanel local: {url}\nTus archivos se procesan en este equipo.\nCtrl+C para cerrar.\n", flush=True)
     if state.demo_path:
