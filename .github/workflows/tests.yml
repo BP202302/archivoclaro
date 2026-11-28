@@ -25,3 +25,19 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Ejecutar pruebas
         run: python -m unittest discover -s tests -v
+
+  sftpgo-integration:
+    name: SFTPGo real / transferencia y duplicados
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar Docker y OpenSSH
+        run: |
+          docker compose version
+          ssh -V
+      - name: Ejecutar integración real
+        run: python scripts/verificar_integracion.py
