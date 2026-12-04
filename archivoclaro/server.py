@@ -30,6 +30,7 @@ class AppState:
         self.history: list = []
         self.last_action: dict | None = None
         self.demo_path = str(demo_path) if demo_path else None
+        self.server_info: dict | None = None
         self.recursive = True
         self.worker: threading.Thread | None = None
 
@@ -40,6 +41,7 @@ class AppState:
                 "status": self.status,
                 "error": self.error,
                 "demo_path": self.demo_path,
+                "server_info": self.server_info,
                 "scan": self.scan,
                 "history": self.history,
                 "last_action": self.last_action,
@@ -147,7 +149,7 @@ def export_csv(scan: dict) -> bytes:
 
 def make_server(state: AppState, port: int = 8765) -> ThreadingHTTPServer:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "ArchivoClaro/1.0"
+        server_version = "ArchivoClaro/1.1"
         sys_version = ""
 
         def setup(self):

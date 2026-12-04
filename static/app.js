@@ -187,6 +187,19 @@ function renderHistory() {
 function render() {
   const scan = state.scan;
   const isBusy = busy();
+  const server = state.server_info;
+  $("server-strip").hidden = !server;
+  if (server) {
+    $("server-summary").textContent = `SFTP · puerto ${server.sftp_port} | Web · puerto ${server.web_port}`;
+    const address = `http://${window.location.hostname}:${server.web_port}`;
+    $("server-client").href = address + "/web/client";
+    $("server-admin").href = address + "/web/admin";
+    $("shared-folder").disabled = isBusy;
+  }
+  $("duplicate-meter").hidden = !scan || isBusy;
+  const proportion = scan && scan.files_scanned ? 100 * scan.duplicate_files / scan.files_scanned : 0;
+  $("duplicate-progress").value = proportion;
+  $("duplicate-meter-text").textContent = `${new Intl.NumberFormat("es-SV", {maximumFractionDigits: 1}).format(proportion)} %`;
   if (renderedScanId !== (scan?.id || null)) {
     selected.clear();
     renderedScanId = scan?.id || null;
@@ -318,6 +331,14 @@ $("scan-form").addEventListener("submit", (event) => {
   if (!path) return;
   selected.clear();
   post("/api/scan", {path, recursive:$("recursive").checked}, "scanning");
+});
+$("shared-folder").addEventListener("click", () => {
+  if (!state.server_info || busy()) return;
+  setTab("analisis");
+  $("folder-path").value = state.server_info.root;
+  $("recursive").checked = true;
+  selected.clear();
+  post("/api/scan", {path: state.server_info.root, recursive: true}, "scanning");
 });
 $("demo-button").addEventListener("click", () => {
   if (!state.demo_path) return;

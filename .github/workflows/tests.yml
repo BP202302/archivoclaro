@@ -41,3 +41,26 @@ jobs:
           ssh -V
       - name: Ejecutar integración real
         run: python scripts/verificar_integracion.py
+
+  fresh-clone-browser:
+    name: Clon limpio Ubuntu / arranque y navegador
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar navegador para pruebas
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verificar arranque y panel
+        run: python scripts/verificar_arranque.py
+      - name: Guardar capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archivoclaro-capturas
+          path: capturas-prueba/
+          if-no-files-found: ignore

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#1d594b">
+  <meta name="theme-color" content="#213b55">
   <meta name="description" content="Encuentra archivos duplicados por su contenido. Revisa, aparta y restaura tus copias con una herramienta local y de código abierto.">
   <title>ArchivoClaro · Tus archivos, en orden</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -35,41 +35,49 @@
   <aside class="sidebar">
     <a class="brand" href="#analisis" aria-label="ArchivoClaro, inicio">
       <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span class="brand-dot"></span></span>
-      <span>Archivo<span class="brand-light">Claro</span><small>MENOS COPIAS, MÁS ORDEN</small></span>
+      <span>Archivo<span class="brand-light">Claro</span><small>GESTIÓN DE ARCHIVOS</small></span>
     </a>
-    <div class="nav-label">TU HERRAMIENTA</div>
+    <div class="nav-label">ESPACIO DE TRABAJO</div>
     <nav class="nav" aria-label="Secciones">
       <button class="nav-item active" type="button" data-tab="analisis" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Análisis<span class="nav-indicator"></span></button>
       <button class="nav-item" type="button" data-tab="cuarentena"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Cuarentena<span id="history-badge" class="nav-badge" hidden>0</span></button>
       <button class="nav-item" type="button" data-tab="como-funciona"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Cómo funciona</button>
     </nav>
     <div class="sidebar-note"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><strong>Tus archivos se quedan contigo.</strong><p>El análisis sucede en tu computadora. Sin subir documentos a internet.</p></div>
-    <footer class="sidebar-footer"><span class="status-dot"></span>Código abierto · Licencia MIT<small>ArchivoClaro · v1.0</small></footer>
+    <footer class="sidebar-footer"><span class="status-dot"></span>Código abierto · Licencia MIT<small>ArchivoClaro · v1.1</small></footer>
   </aside>
 
   <main id="main" class="main">
-    <header class="topbar"><div><span class="topbar-label">ORGANIZA CON CONFIANZA</span><span class="topbar-divider">/</span><span id="breadcrumb">Análisis de archivos</span></div><span class="local-pill"><span class="status-dot"></span>Funciona localmente</span></header>
+    <header class="topbar"><div><span class="topbar-label">ARCHIVOCLARO / 01</span><span class="topbar-divider">/</span><span id="breadcrumb">Análisis de archivos</span></div><span class="local-pill"><span class="status-dot"></span>Funciona localmente</span></header>
+    <section id="server-strip" class="server-strip" aria-label="Servidor de archivos" hidden>
+<div class="server-mark"><svg class="icon" aria-hidden="true"><use href="#i-drive"/></svg></div>
+<div class="server-copy"><strong>Servidor de archivos · SFTPGo</strong><span id="server-summary">Almacenamiento compartido</span></div>
+<div class="server-links"><button id="shared-folder" class="button secondary small" type="button">Carpeta compartida</button><a id="server-client" class="button secondary small" target="_blank" rel="noopener noreferrer">Cliente web ↗</a><a id="server-admin" class="button primary small" target="_blank" rel="noopener noreferrer">Administrar ↗</a></div>
+</section>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span id="notice-text"></span><button id="dismiss-notice" class="icon-button" type="button" aria-label="Cerrar aviso"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
 
     <section id="panel-analisis" class="tab-panel" aria-labelledby="analysis-title">
       <div class="hero">
-        <div class="hero-copy"><div class="eyebrow">UN LUGAR PARA CADA ARCHIVO</div><h1 id="analysis-title">Tus archivos, <span>más claros.</span></h1><p>Encuentra copias con el mismo contenido, aunque tengan otro nombre.<br class="desktop-break"> Tú decides qué conservar y qué apartar.</p></div>
+        <div class="hero-copy"><div class="eyebrow">INVENTARIO / ANÁLISIS DE CONTENIDO</div><h1 id="analysis-title">Control de <span>archivos.</span></h1><p>Encuentra copias con el mismo contenido, aunque tengan otro nombre.<br class="desktop-break"> Tú decides qué conservar y qué apartar.</p></div>
         <div class="hero-symbol" aria-hidden="true">
-          <svg class="hero-illustration" viewBox="0 0 250 190" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="131" cy="174" rx="87" ry="8" fill="#e3eadf"/>
-            <circle cx="133" cy="92" r="75" fill="#eaf0e2"/>
-            <path d="M37 73c-9-21 0-42 20-48m150 113c15-13 19-29 15-42" fill="none" stroke="#bdcdb7" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 5"/>
-            <g transform="rotate(-12 93 80)"><rect x="58" y="26" width="73" height="105" rx="10" fill="#e1eaca" stroke="#b7caa2" stroke-width="1.5"/><path d="M74 48h39M74 58h30M74 68h36" stroke="#91ac7d" stroke-width="3" stroke-linecap="round"/></g>
-            <g transform="rotate(10 153 79)"><rect x="116" y="22" width="75" height="108" rx="10" fill="#fff" stroke="#c8d7c6" stroke-width="1.5"/><rect x="131" y="39" width="24" height="25" rx="5" fill="#edf4e5"/><path d="M138 46h10M138 52h7M131 78h42M131 89h34" fill="none" stroke="#9db58c" stroke-width="3" stroke-linecap="round"/></g>
-            <path d="M47 87a10 10 0 0 1 10-10h41l12 14h78a10 10 0 0 1 10 10v55a11 11 0 0 1-11 11H58a11 11 0 0 1-11-11Z" fill="#1d594b"/>
-            <path d="M51 104a9 9 0 0 1 9-7h129a10 10 0 0 1 10 12l-8 48a12 12 0 0 1-12 10H57a10 10 0 0 1-10-12Z" fill="#277562"/>
-            <path d="M69 117h42M69 126h26" stroke="#72a392" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="170" cy="140" r="24" fill="#d4ed99" stroke="#f6f8f2" stroke-width="5"/>
-            <path d="m160 140 7 7 13-15" fill="none" stroke="#24513c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="m211 36 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#aac779"/>
-            <circle cx="34" cy="129" r="4" fill="#b0ca90"/>
-          </svg>
-        </div>
+<svg class="hero-illustration" viewBox="0 0 310 190" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="archive-grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="#c6d0d8" stroke-width=".7"/></pattern></defs>
+<rect x="12" y="12" width="286" height="166" rx="3" fill="url(#archive-grid)"/>
+<path d="M12 40V12h28m230 0h28v28M12 150v28h28m230 0h28v-28" fill="none" stroke="#8998a5" stroke-width="1.2"/>
+<path d="M83 52l90-29 75 35-89 32z" fill="#e3e8ec" stroke="#657789" stroke-width="1.4"/>
+<path d="M83 52v86l76 38V90z" fill="#294660" stroke="#213b55" stroke-width="1.4"/>
+<path d="M159 90l89-32v87l-89 31z" fill="#162d43" stroke="#213b55" stroke-width="1.4"/>
+<path d="M94 69l55 27v27l-55-27zm0 36l55 27v25l-55-27z" fill="#42617c" stroke="#91a2af" stroke-width="1"/>
+<path d="M111 83l21 10m-21 26l21 10" stroke="#e6e7e3" stroke-width="3" stroke-linecap="round"/>
+<path d="M170 101l66-24m-66 61l66-24" stroke="#7690a4" stroke-width="1"/>
+<path d="M177 109l31-11m-31 47l31-11" stroke="#e5e7e8" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M53 23h72l18 18v56H53z" fill="#faf9f4" stroke="#526d84" stroke-width="1.5"/>
+<path d="M125 23v18h18M65 52h61M65 62h44M65 73h55" fill="none" stroke="#8393a0" stroke-width="2"/>
+<rect x="67" y="84" width="22" height="9" fill="#efc579"/>
+<circle cx="248" cy="144" r="22" fill="#efc579" stroke="#f1f0eb" stroke-width="4"/>
+<path d="m238 144 7 7 13-15" fill="none" stroke="#24384a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#647789" font-family="monospace" font-size="8" letter-spacing="1"><text x="18" y="174">AC / FILE SYSTEM</text><text x="251" y="23">01—A</text></g>
+</svg></div>
       </div>
 
       <section class="scan-card" aria-label="Elegir carpeta">
@@ -86,9 +94,10 @@
         <article class="stat-card"><div class="stat-label">Archivos revisados<svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></div><div id="stat-files" class="stat-value">—</div><p>Dentro de la carpeta elegida</p></article>
         <article class="stat-card"><div class="stat-label">Grupos idénticos<svg class="icon" aria-hidden="true"><use href="#i-stack"/></svg></div><div id="stat-groups" class="stat-value">—</div><p>Coincidencias por contenido</p></article>
         <article class="stat-card"><div class="stat-label">Copias adicionales<svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div><div id="stat-copies" class="stat-value">—</div><p>Además de una copia por grupo</p></article>
-        <article class="stat-card accent"><div class="stat-label">Espacio duplicado<svg class="icon" aria-hidden="true"><use href="#i-drive"/></svg></div><div id="stat-space" class="stat-value">—</div><p>Potencialmente recuperable</p></article>
+        <article class="stat-card accent"><div class="stat-label">Espacio duplicado<svg class="icon" aria-hidden="true"><use href="#i-drive"/></svg></div><div id="stat-space" class="stat-value">—</div><p>Bytes de copias adicionales</p></article>
       </div>
 
+      <div id="duplicate-meter" class="duplicate-meter" hidden><div><strong>Proporción de copias adicionales</strong><span id="duplicate-meter-text"></span></div><progress id="duplicate-progress" max="100" value="0" aria-label="Porcentaje de archivos revisados que son copias adicionales"></progress></div>
       <section class="results-section" aria-labelledby="results-title">
         <div class="results-heading"><div><h2 id="results-title">Resultados del análisis <span id="result-count" class="count-pill" hidden>0</span></h2><p id="result-subtitle">Primero elige una carpeta para encontrar sus copias.</p></div><div class="results-actions"><button id="suggest-button" class="button secondary small" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Marcar copias extra</button><button id="export-button" class="button secondary small" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>CSV</button></div></div>
         <div id="busy-state" class="empty-state busy-state" aria-live="polite" hidden><span class="spinner large" aria-hidden="true"></span><h3 id="busy-title">Comparando el contenido…</h3><p id="busy-description">Los archivos grandes pueden tardar un poco. Puedes dejar esta ventana abierta.</p></div>

@@ -17,6 +17,27 @@ El contenedor monta `.servidor/data` en `/srv/sftpgo`. El usuario virtual `aula`
 
 Requisitos: Python 3.10+, Docker Engine con Docker Compose v2 en Linux o Docker Desktop con contenedores Linux en Windows, navegador y acceso a internet para descargar la imagen la primera vez. En Linux ejecuta como usuario normal autorizado a utilizar Docker, nunca como root. No uses un contexto Docker remoto. La imagen se fija en la versión Community `v2.7.6`.
 
+### Preparación de Ubuntu / Debian
+
+En una máquina de laboratorio autorizada:
+
+```bash
+sudo apt update
+sudo apt install -y git python3
+python3 --version
+```
+
+Python debe ser 3.10 o posterior. Si falta Docker, sigue la [instalación oficial para Ubuntu](https://docs.docker.com/engine/install/ubuntu/) o [Debian](https://docs.docker.com/engine/install/debian/) e instala el complemento Compose v2. Comprueba `docker compose version` y `docker info`. Si solo funciona con sudo, pide autorización al administrador para usar Docker como usuario normal. La pertenencia al grupo docker concede privilegios equivalentes a root: no la habilites en equipos ajenos sin permiso. Cierra sesión y vuelve a entrar si se cambian tus grupos. El proyecto utiliza montajes locales de un motor Docker convencional, no un contexto remoto; no se ha verificado Docker rootless.
+
+```bash
+git clone https://github.com/BP202302/archivoclaro.git
+cd archivoclaro
+bash iniciar_servidor.sh diagnostico
+bash iniciar_servidor.sh
+```
+
+Si ya tienes un clon, usa `git pull` dentro de la carpeta. El lanzador muestra errores de dependencias, permisos, servicio no disponible y conflictos de puerto, y espera a que SFTPGo responda por HTTP y SSH antes de abrir ArchivoClaro.
+
 Desde la carpeta del repositorio:
 
 Linux:
@@ -29,12 +50,12 @@ Windows:
 py servidor_compartido.py
 ```
 
-El script crea las carpetas de laboratorio, arranca SFTPGo mediante Compose y abre el panel de ArchivoClaro con la carpeta compartida ya seleccionada. Si Docker no está disponible, el modo original de ArchivoClaro sigue funcionando.
+El script crea las carpetas de laboratorio, arranca SFTPGo mediante Compose y comprueba que el servidor responde antes de abrir el panel de ArchivoClaro con la carpeta compartida ya seleccionada. En el panel aparecen enlaces a WebAdmin y WebClient y un botón que vuelve a analizar la carpeta compartida. Si Docker no está disponible, el modo original de ArchivoClaro sigue funcionando.
 
 ## Configuración inicial de SFTPGo
 
 1. Abre http://127.0.0.1:8080/web/admin y crea una cuenta de administrador con una contraseña fuerte y exclusiva. Puede tardar unos segundos en arrancar; revisa `docker compose -p archivoclaro-sftpgo logs sftpgo` si no abre.
-2. En Users, crea un usuario llamado `aula`, con otra contraseña fuerte y almacenamiento Local filesystem. Comprueba que Home Dir sea exactamente `/srv/sftpgo/data/aula` (ruta del contenedor). Permite listar, descargar y subir archivos. No otorgues privilegios de administrador al usuario.
+2. Puedes ejecutar `python3 servidor_compartido.py configurar` desde otra terminal, ingresar las credenciales del administrador y elegir una contraseña nueva para `aula` (no se guarda en texto plano en el repositorio ni se muestra al escribir). Alternativamente, en Users, crea un usuario llamado `aula`, con otra contraseña fuerte y almacenamiento Local filesystem. Comprueba que Home Dir sea exactamente `/srv/sftpgo/data/aula` (ruta del contenedor). Permite listar, descargar y subir archivos. No otorgues privilegios de administrador al usuario.
 3. Abre http://127.0.0.1:8080/web/client e inicia sesión como `aula`. Puedes subir un archivo ficticio, y luego subir otra copia del mismo contenido con otro nombre.
 4. En http://127.0.0.1:8765 pulsa Analizar carpeta. Se deben encontrar las dos copias que se subieron a SFTPGo. El análisis no modifica los archivos.
 5. Para verificar SFTP desde otra terminal local, ejecuta `sftp -P 2022 aula@127.0.0.1`; verifica la clave del host antes de aceptarla. Usa `ls`, `put archivo.txt` y `get archivo.txt`. Sal con `bye`.
@@ -51,6 +72,22 @@ Ctrl+C cierra ArchivoClaro, pero deja SFTPGo en ejecución. Para detener el cont
 ```bash
 python3 servidor_compartido.py detener
 ```
+En Windows sustituye python3 por py. También puedes abrir `INICIAR_SERVIDOR_WINDOWS.bat`.
+
+### Diagnóstico y comandos útiles
+
+| Acción | Comando (Linux) |
+| --- | --- |
+| Revisar requisitos y puertos | `python3 servidor_compartido.py diagnostico` |
+| Iniciar solo SFTPGo | `python3 servidor_compartido.py --solo-servidor` |
+| Crear usuario aula, después de crear administrador en WebAdmin | `python3 servidor_compartido.py configurar` |
+| Crear dos archivos ficticios sin sobrescribir | `python3 servidor_compartido.py ejemplos` |
+| Reabrir panel con SFTPGo activo | `python3 servidor_compartido.py panel` |
+| Ver registros del servidor | `python3 servidor_compartido.py registros` |
+| Usar puertos alternativos | `python3 servidor_compartido.py --port 8766 --web-port 8081 --sftp-port 2023` |
+
+Usa los mismos puertos personalizados en las opciones posteriores. Los enlaces del panel se ajustan automáticamente. Si tienes un servidor de otra copia del proyecto en ejecución, detén primero esa instancia desde su carpeta, ya que el proyecto Compose utiliza un nombre fijo. No abras directamente index.html: el panel necesita Python.
+
 En Windows sustituye python3 por py. Usa `estado` para ver el contenedor y `panel` para reabrir ArchivoClaro sin iniciar otro contenedor. Los datos permanecen en .servidor; no los borres si quieres conservar la configuración o recuperar archivos.
 
 ## Referencias
