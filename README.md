@@ -6,9 +6,11 @@ ArchivoClaro es una herramienta de escritorio con interfaz en el navegador, escr
 
 El nombre del archivo no determina si es una copia. `informe.txt` e `informe-final-copia.txt` pueden contener exactamente los mismos datos; dos archivos llamados `informe.txt` en carpetas distintas pueden tener contenido diferente. ArchivoClaro compara tamaños y huellas SHA-256 para encontrar las copias.
 
-## Servidor de archivos compartidos (SFTPGo)
+## Inicio rápido: servidor de archivos compartidos (SFTPGo)
 
 El proyecto incluye un laboratorio de SFTPGo Community Edition, con almacenamiento compartido entre el servidor de archivos y ArchivoClaro. Permite transferir archivos por SFTP o mediante el cliente web y analizar los duplicados de la misma carpeta desde ArchivoClaro. No utiliza Apache. Para iniciar ambos componentes con Docker Compose v2 instalado, ejecuta `python3 servidor_compartido.py` (Linux) o `py servidor_compartido.py` (Windows).
+
+**Ubuntu/Debian desde cero:** primero instala Git, Python y Docker con Compose; después clona el repositorio y ejecuta `bash iniciar_servidor.sh diagnostico` y `bash iniciar_servidor.sh`. En Windows puedes abrir `INICIAR_SERVIDOR_WINDOWS.bat` con Docker Desktop activo. El panel incluye enlaces a WebAdmin y WebClient. En el primer inicio crea el administrador en WebAdmin; `python3 servidor_compartido.py configurar` permite crear el usuario `aula` con una contraseña propia.
 
 Consulta [implementación del servidor](docs/SERVIDOR_SFTPGO.md) para conocer los requisitos, la configuración de usuarios, los puertos, el almacenamiento y los límites de seguridad. El modo local original sigue disponible sin Docker.
 
@@ -23,7 +25,7 @@ Consulta [implementación del servidor](docs/SERVIDOR_SFTPGO.md) para conocer lo
 
 **Mover a cuarentena no libera espacio en el disco.** Las copias siguen almacenadas dentro de la carpeta `.archivoclaro-quarantine`. El indicador de espacio muestra cuánto ocupan las copias adicionales; no afirma que ese espacio ya se haya recuperado. Esta versión no elimina archivos de forma permanente.
 
-## Inicio rápido
+## Inicio rápido: modo local independiente (sin servidor SFTPGo)
 
 Necesitas **Python 3.10 o posterior** y un navegador. El programa usa únicamente la biblioteca estándar de Python: no hay paquetes que instalar con `pip`.
 
