@@ -200,7 +200,7 @@ def main():
             raise RuntimeError(f"El puerto {args.port} está ocupado. Cierra la instancia anterior o usa --port 8766.")
         if args.action == "iniciar":
             prepare()
-            # Comprueba si otro clon está usando el nombre de proyecto fijo antes de recrear contenedores.
+            # Valida el archivo Compose antes de crear o actualizar el contenedor.
             compose("config", "--quiet")
             compose("up", "-d")
         running = compose("ps", "--status", "running", "--services", capture=True).stdout.split()
