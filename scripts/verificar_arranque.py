@@ -11,7 +11,7 @@ import time
 from urllib.request import urlopen
 from urllib.error import URLError
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = "http://127.0.0.1:18765"
@@ -77,16 +77,18 @@ def verify():
                 assert page.locator("#duplicate-meter").is_visible()
                 page.screenshot(path=str(artifacts / "01-escritorio.png"), full_page=True)
                 page.locator("#shared-folder").click()
-                page.wait_for_function("!document.querySelector('#scan-button').disabled")
+                expect(page.locator("#scan-button")).to_be_enabled(timeout=15000)
                 page.locator("#suggest-button").click()
                 assert page.locator("#selection-bar").is_visible()
                 page.locator("#quarantine-button").click()
                 page.locator("#confirm-action").click()
-                page.wait_for_function("document.querySelector('#stat-groups').textContent === '0' && !document.querySelector('#scan-button').disabled")
+                expect(page.locator("#stat-groups")).to_have_text("0", timeout=15000)
+                expect(page.locator("#scan-button")).to_be_enabled(timeout=15000)
                 page.locator('[data-tab="cuarentena"]').click()
                 page.locator(".restore-button").click()
                 page.locator("#confirm-action").click()
-                page.wait_for_function("document.querySelector('#stat-groups').textContent === '1' && !document.querySelector('#scan-button').disabled")
+                expect(page.locator("#stat-groups")).to_have_text("1", timeout=15000)
+                expect(page.locator("#scan-button")).to_be_enabled(timeout=15000)
                 page.locator('[data-tab="analisis"]').click()
                 with page.expect_download() as download:
                     page.locator("#export-button").click()
@@ -95,7 +97,7 @@ def verify():
                 for width, height in ((1440, 900), (1024, 768), (390, 844)):
                     page.set_viewport_size({"width": width, "height": height})
                     page.wait_for_timeout(100)
-                    overflow = page.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+                    overflow = page.evaluate("() => document.documentElement.scrollWidth > innerWidth + 1")
                     assert not overflow, f"Desbordamiento horizontal a {width}px"
                     if width == 390:
                         page.screenshot(path=str(artifacts / "02-movil.png"), full_page=True)
