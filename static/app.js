@@ -190,7 +190,7 @@ function render() {
   const server = state.server_info;
   $("server-strip").hidden = !server;
   if (server) {
-    $("server-summary").textContent = `SFTP · puerto ${server.sftp_port} | Web · puerto ${server.web_port}`;
+    $("server-summary").textContent = server.lan_url ? `Red local: ${server.lan_url} | SFTP: ${server.lan_ip}:${server.sftp_port}` : `SFTP · puerto ${server.sftp_port} | Web · puerto ${server.web_port}`;
     const address = `http://${window.location.hostname}:${server.web_port}`;
     $("server-client").href = address + "/web/client";
     $("server-admin").href = address + "/web/admin";

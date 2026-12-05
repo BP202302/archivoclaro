@@ -12,6 +12,8 @@ El proyecto incluye un laboratorio de SFTPGo Community Edition, con almacenamien
 
 **Ubuntu/Debian desde cero:** primero instala Git, Python y Docker con Compose; después clona el repositorio y ejecuta `bash iniciar_servidor.sh diagnostico` y `bash iniciar_servidor.sh`. En Windows puedes abrir `INICIAR_SERVIDOR_WINDOWS.bat` con Docker Desktop activo. El panel incluye enlaces a WebAdmin y WebClient. En el primer inicio crea el administrador en WebAdmin; `python3 servidor_compartido.py configurar` permite crear el usuario `aula` con una contraseña propia.
 
+**Conectar desde otra PC (red local autorizada):** `bash iniciar_servidor.sh --lan` detecta la IPv4 privada actual y habilita el cliente web HTTPS (8443) y SFTP (2022) en esa dirección. Requiere Docker Engine 28+ y OpenSSL. No publica ArchivoClaro ni WebAdmin. `bash iniciar_servidor.sh red` muestra la IP sugerida; `--lan-ip` permite elegirla. Consulta las instrucciones de confianza del certificado y red en la documentación.
+
 Consulta [implementación del servidor](docs/SERVIDOR_SFTPGO.md) para conocer los requisitos, la configuración de usuarios, los puertos, el almacenamiento y los límites de seguridad. El modo local original sigue disponible sin Docker.
 
 ## Qué puedes hacer

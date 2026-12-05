@@ -64,3 +64,20 @@ jobs:
           name: archivoclaro-capturas
           path: capturas-prueba/
           if-no-files-found: ignore
+
+  lan-integration:
+    name: Ubuntu / IP dinámica, HTTPS y SFTP en LAN
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar dependencias
+        run: |
+          docker compose version
+          openssl version
+          ssh -V
+      - name: Validar IP real, cambio de IP y aislamiento de administración
+        run: python scripts/verificar_red.py

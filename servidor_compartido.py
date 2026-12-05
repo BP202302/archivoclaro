@@ -14,6 +14,7 @@ import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener, ProxyHandler
+from archivoclaro.network import candidates, detect_ip, local_address, ensure_certificate, fingerprint, wait_lan
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / ".servidor" / "data"
@@ -63,7 +64,9 @@ def preflight(env):
                 text=True, env=env, timeout=20).strip()
         if not endpoint.startswith(("unix://", "npipe://")):
             raise RuntimeError("Usa un contexto Docker local (socket Unix o named pipe), no un servidor remoto.")
-        subprocess.run(["docker", "info", "--format", "Docker Engine {{.ServerVersion}}"], check=True, env=env, timeout=30)
+        version = subprocess.check_output(["docker", "info", "--format", "{{.ServerVersion}}"], text=True, env=env, timeout=30).strip()
+        print(f"Docker Engine {version}", flush=True)
+        return version
     except FileNotFoundError:
         raise RuntimeError("Docker no está instalado. Consulta docs/SERVIDOR_SFTPGO.md.") from None
     except subprocess.CalledProcessError:
@@ -153,13 +156,19 @@ def examples():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["iniciar", "detener", "estado", "panel", "diagnostico", "configurar", "ejemplos", "registros"], nargs="?", default="iniciar")
+    parser.add_argument("action", choices=["iniciar", "detener", "estado", "panel", "diagnostico", "configurar", "ejemplos", "registros", "red"], nargs="?", default="iniciar")
     parser.add_argument("--no-browser", action="store_true", help="no abrir navegador; útil en Ubuntu Server")
     parser.add_argument("--solo-servidor", action="store_true", help="iniciar SFTPGo sin abrir ArchivoClaro")
     parser.add_argument("--port", type=port, default=8765, help="puerto de ArchivoClaro")
     parser.add_argument("--web-port", type=port, default=8080, help="puerto web de SFTPGo")
     parser.add_argument("--sftp-port", type=port, default=2022, help="puerto SFTP")
+    parser.add_argument("--lan", action="store_true", help="habilitar cliente HTTPS y SFTP en la IPv4 privada de esta red autorizada")
+    parser.add_argument("--lan-ip", help="elegir una IPv4 privada del equipo; implica --lan")
+    parser.add_argument("--lan-port", type=port, default=8443, help="puerto HTTPS del cliente web LAN")
     args = parser.parse_args()
+    lan = bool(args.lan or args.lan_ip) and args.action in ("iniciar", "panel", "diagnostico")
+    if lan and args.lan_port in (args.port, args.web_port, args.sftp_port):
+        parser.error("El puerto HTTPS LAN debe ser distinto de los otros tres.")
     if len({args.port, args.web_port, args.sftp_port}) != 3:
         parser.error("Los tres puertos deben ser distintos.")
     env = os.environ.copy()
@@ -168,17 +177,39 @@ def main():
         env["ARCHIVOCLARO_UID"] = str(os.getuid())
         env["ARCHIVOCLARO_GID"] = str(os.getgid())
 
+    command_base = list(COMPOSE)
+    lan_ip = None
+    cert = None
+
     def compose(*cmd, capture=False):
-        return subprocess.run(COMPOSE + list(cmd), cwd=ROOT, env=env, check=True,
+        return subprocess.run(command_base + list(cmd), cwd=ROOT, env=env, check=True,
                               text=True, capture_output=capture, timeout=300)
 
     try:
+        if args.action == "red":
+            try:
+                print(f"IPv4 sugerida: {detect_ip()}")
+            except RuntimeError as exc:
+                print(exc)
+            print("Otras interfaces: " + (", ".join(candidates()) or "ninguna detectada"))
+            return 0
         if args.action == "ejemplos":
             if hasattr(os, "getuid") and os.getuid() == 0:
                 raise RuntimeError("Usa un usuario normal.")
             examples()
             return 0
-        preflight(env)
+        version = preflight(env)
+        if lan:
+            try:
+                major = int(version.split(".")[0])
+            except ValueError:
+                major = 0
+            if major < 28:
+                raise RuntimeError("Para exponer el modo LAN se requiere Docker Engine 28 o posterior por el aislamiento de puertos localhost. Usa modo local o actualiza Docker con autorización.")
+            lan_ip = local_address(args.lan_ip) if args.lan_ip else detect_ip()
+            env.update(ARCHIVOCLARO_LAN_IP=lan_ip, ARCHIVOCLARO_LAN_WEB_PORT=str(args.lan_port))
+            command_base += ["-f", str(ROOT / "compose.lan.yaml")]
+            print(f"IPv4 seleccionada: {lan_ip} (red privada autorizada).", flush=True)
         if args.action == "diagnostico":
             print(f"Python {sys.version.split()[0]} | Docker local disponible")
             for label, number in (("ArchivoClaro", args.port), ("SFTPGo web", args.web_port), ("SFTP", args.sftp_port)):
@@ -201,12 +232,25 @@ def main():
         if args.action == "iniciar":
             prepare()
             # Valida el archivo Compose antes de crear o actualizar el contenedor.
+            if lan:
+                cert = ensure_certificate(STATE, lan_ip)
             compose("config", "--quiet")
-            compose("up", "-d")
+            compose("up", "-d", *(["--force-recreate"] if lan else []))
         running = compose("ps", "--status", "running", "--services", capture=True).stdout.split()
         if "sftpgo" not in running:
             raise RuntimeError("SFTPGo no está activo. Ejecuta primero la opción iniciar.")
         await_server(args.web_port, args.sftp_port)
+        if lan:
+            if cert is None:
+                cert = STATE / "lan-tls" / lan_ip / "cert.pem"
+                if not cert.is_file():
+                    raise RuntimeError("No existe el certificado para esta IP. Reinicia con iniciar --lan.")
+            wait_lan(lan_ip, args.lan_port, args.sftp_port, cert)
+            print(f"\nCLIENTE EN OTRA PC: https://{lan_ip}:{args.lan_port}/web/client", flush=True)
+            print(f"SFTP EN OTRA PC: sftp -P {args.sftp_port} aula@{lan_ip}", flush=True)
+            print(f"Certificado público: {cert}", flush=True)
+            print(f"Huella SHA-256: {fingerprint(cert)}", flush=True)
+            print("Verifica el certificado desde un canal de confianza antes de introducir credenciales. No compartas key.pem.", flush=True)
         if args.action == "configurar":
             configure(args.web_port)
             return 0
@@ -221,10 +265,12 @@ def main():
         print(f"ArchivoClaro: http://127.0.0.1:{args.port}", flush=True)
         command = [sys.executable, str(ROOT / "app.py"), "--folder", str(SHARED), "--port", str(args.port),
                    "--sftp-web-port", str(args.web_port), "--sftp-port", str(args.sftp_port)]
+        if lan:
+            command.extend(["--lan-ip", lan_ip, "--lan-port", str(args.lan_port)])
         if args.no_browser:
             command.append("--no-browser")
         return subprocess.call(command, cwd=ROOT)
-    except (OSError, RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired, URLError) as exc:
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired, URLError) as exc:
         print(f"\nNo se pudo completar la operación: {exc}", file=sys.stderr)
         print("Consulta docs/SERVIDOR_SFTPGO.md y ejecuta diagnostico. Si el puerto está ocupado, usa --web-port 8081 --sftp-port 2023.", file=sys.stderr)
         return 1
