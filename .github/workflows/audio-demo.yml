@@ -1,0 +1,28 @@
+name: Narración neural de la demostración
+on:
+  push:
+    branches: [demo-audio]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  narracion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar modelo neuronal
+        run: |
+          python -m pip install piper-tts==1.4.2
+          python -m piper.download_voices es_MX-ald-medium
+      - name: Generar segmentos de voz en español
+        run: python scripts/narracion_demo.py
+      - name: Guardar narración
+        uses: actions/upload-artifact@v4
+        with:
+          name: narracion-neural
+          path: audio-demo/
+          if-no-files-found: error
