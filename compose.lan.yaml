@@ -1,0 +1,16 @@
+# Activado únicamente por el lanzador con --lan. No publica WebAdmin ni ArchivoClaro.
+services:
+  sftpgo:
+    ports:
+      - "${ARCHIVOCLARO_LAN_IP:?indica una IP privada local}:${ARCHIVOCLARO_LAN_WEB_PORT:-8443}:8443"
+      - "${ARCHIVOCLARO_LAN_IP:?indica una IP privada local}:${ARCHIVOCLARO_SFTP_PORT:-2022}:2022"
+    environment:
+      SFTPGO_HTTPD__BINDINGS__1__PORT: "8443"
+      SFTPGO_HTTPD__BINDINGS__1__ADDRESS: "0.0.0.0"
+      SFTPGO_HTTPD__BINDINGS__1__ENABLE_WEB_CLIENT: "true"
+      SFTPGO_HTTPD__BINDINGS__1__ENABLE_WEB_ADMIN: "false"
+      SFTPGO_HTTPD__BINDINGS__1__ENABLE_REST_API: "false"
+      SFTPGO_HTTPD__BINDINGS__1__RENDER_OPENAPI: "false"
+      SFTPGO_HTTPD__BINDINGS__1__ENABLE_HTTPS: "true"
+      SFTPGO_HTTPD__BINDINGS__1__CERTIFICATE_FILE: "/var/lib/sftpgo/lan-tls/${ARCHIVOCLARO_LAN_IP}/cert.pem"
+      SFTPGO_HTTPD__BINDINGS__1__CERTIFICATE_KEY_FILE: "/var/lib/sftpgo/lan-tls/${ARCHIVOCLARO_LAN_IP}/key.pem"

@@ -9,6 +9,7 @@ from pathlib import Path
 import webbrowser
 
 from archivoclaro.demo import create_demo
+from archivoclaro.network import validate_ip
 from archivoclaro.server import AppState, make_server
 
 
@@ -20,6 +21,8 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8765, help="puerto del panel local (por defecto: 8765)")
     parser.add_argument("--sftp-web-port", type=int, help="puerto web del servidor de archivos local")
     parser.add_argument("--sftp-port", type=int, help="puerto de transferencia SFTP local")
+    parser.add_argument("--lan-ip", help="dirección del cliente LAN de SFTPGo")
+    parser.add_argument("--lan-port", type=int, default=8443, help="puerto HTTPS LAN")
     parser.add_argument("--no-browser", action="store_true", help="no abre el navegador automáticamente")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
@@ -33,6 +36,15 @@ def main() -> int:
     state = AppState()
     if args.sftp_web_port is not None:
         state.server_info = {"web_port": args.sftp_web_port, "sftp_port": args.sftp_port, "root": str(Path(args.folder).expanduser().resolve())}
+    if args.lan_ip:
+        if state.server_info is None or not 1024 <= args.lan_port <= 65535:
+            parser.error("el modo LAN requiere SFTPGo y un puerto HTTPS válido")
+        try:
+            ip = validate_ip(args.lan_ip)
+        except ValueError as exc:
+            parser.error(str(exc))
+        state.server_info["lan_url"] = f"https://{ip}:{args.lan_port}/web/client"
+        state.server_info["lan_ip"] = ip
     try:
         server = make_server(state, args.port)
     except OSError as exc:
