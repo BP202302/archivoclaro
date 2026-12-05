@@ -27,7 +27,7 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "video-demo"
 OUT.mkdir(exist_ok=True)
-DISPLAY = ":99"
+DISPLAY = os.environ["DISPLAY"]
 ENV = dict(os.environ, DISPLAY=DISPLAY)
 LOCAL = "http://127.0.0.1:8765"
 WEB = "http://127.0.0.1:8080"
@@ -65,8 +65,7 @@ def wait(fn, duration=60):
     raise RuntimeError("No se completó la operación.")
 
 def main():
-    xvfb = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{WIDTH}x{HEIGHT}x24", "-nolisten", "tcp"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=ENV)
+    xvfb = None  # Gestionado por xvfb-run con un display libre y autorización X11.
     wm = None
     panel = None
     rec = None
@@ -80,7 +79,7 @@ def main():
             raise RuntimeError("El directorio de ejemplo ya existe; no se sobrescribirá.")
         env = dict(ENV, AC_TEST_ADMIN_PASSWORD=secrets.token_urlsafe(32))
         try:
-            wait(lambda: subprocess.run(["xdpyinfo"], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0)
+            cmd(["xdpyinfo"])
             wm = subprocess.Popen(["openbox"], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             time.sleep(.4)
             cmd(["xsetroot", "-solid", "#243b50"])
@@ -291,7 +290,7 @@ def main():
                     p.terminate()
             if wm and wm.poll() is None:
                 wm.terminate()
-            if xvfb.poll() is None:
+            if xvfb is not None and xvfb.poll() is None:
                 xvfb.terminate()
             if demo.exists():
                 shutil.rmtree(demo)

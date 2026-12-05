@@ -17,11 +17,11 @@ jobs:
       - name: Preparar escritorio virtual, navegador y voz
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xterm openbox xdotool x11-xserver-utils ffmpeg espeak-ng
+          sudo apt-get install -y xvfb xterm openbox xdotool x11-xserver-utils x11-utils xauth ffmpeg espeak-ng
           python -m pip install playwright
           python -m playwright install --with-deps chromium
       - name: Grabar ejecución real
-        run: python scripts/grabar_demo_linux.py
+        run: xvfb-run -a -s "-screen 0 1440x900x24 -nolisten tcp" python scripts/grabar_demo_linux.py
       - name: Guardar video
         if: always()
         uses: actions/upload-artifact@v4
