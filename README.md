@@ -14,6 +14,8 @@ El proyecto incluye un laboratorio de SFTPGo Community Edition, con almacenamien
 
 **Conectar desde otra PC (red local autorizada):** `bash iniciar_servidor.sh --lan` detecta la IPv4 privada actual y habilita el cliente web HTTPS (8443) y SFTP (2022) en esa dirección. Requiere Docker Engine 28+ y OpenSSL. No publica ArchivoClaro ni WebAdmin. `bash iniciar_servidor.sh red` muestra la IP sugerida; `--lan-ip` permite elegirla. Consulta las instrucciones de confianza del certificado y red en la documentación.
 
+**Inicio rápido de aula en Linux (instalación nueva):** ejecuta `bash iniciar_servidor.sh --lan --preparar-aula` para crear las cuentas `admin` y `aula` con contraseñas aleatorias distintas. Consulta las contraseñas en otra terminal con `cat .servidor/credenciales-aula.json`. Solo comparte la contraseña de `aula`; no se escriben credenciales en Git. En los siguientes arranques usa `bash iniciar_servidor.sh --lan`. No modifica instalaciones existentes ajenas a este asistente.
+
 Consulta [implementación del servidor](docs/SERVIDOR_SFTPGO.md) para conocer los requisitos, la configuración de usuarios, los puertos, el almacenamiento y los límites de seguridad. El modo local original sigue disponible sin Docker.
 
 ## Qué puedes hacer

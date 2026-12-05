@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import socket
+import secrets
 import subprocess
 import sys
 import time
@@ -140,6 +141,66 @@ def configure(web_port):
     print("Usuario aula creado. Abre " + base + "/web/client e inicia sesión.")
 
 
+def prepare_aula(web_port, sftp_port, env):
+    """Configuración explícita para una instalación de laboratorio nueva."""
+    if os.name != "posix":
+        raise RuntimeError("La preparación automática de aula requiere Linux.")
+    credentials = ROOT / ".servidor" / "credenciales-aula.json"
+    # No modificar instalaciones existentes ajenas al asistente.
+    if not credentials.exists() and STATE.exists() and any(p.name != "lan-tls" for p in STATE.iterdir()):
+        raise RuntimeError("Ya existe una instalación. Usa WebAdmin y configurar para conservar sus cuentas.")
+    prepare()
+    if not credentials.exists():
+        values = {"admin": "Ac!" + secrets.token_urlsafe(18), "aula": "Au!" + secrets.token_urlsafe(18)}
+        fd = os.open(credentials, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(values, handle)
+    else:
+        if credentials.is_symlink() or credentials.stat().st_mode & 0o077:
+            raise RuntimeError("Protege credenciales-aula.json con permisos 600 antes de continuar.")
+        values = json.loads(credentials.read_text(encoding="utf-8"))
+    # El admin temporal se configura solo en localhost, antes de habilitar LAN.
+    local_env = dict(env, AC_BOOTSTRAP_ADMIN=values["admin"])
+    bootstrap = COMPOSE + ["-f", str(ROOT / "compose.bootstrap.yaml")]
+    def run(command, *args, environment=env):
+        return subprocess.run(command + list(args), cwd=ROOT, env=environment, check=True, timeout=300)
+    run(bootstrap, "up", "-d", environment=local_env)
+    try:
+        await_server(web_port, sftp_port)
+        base = f"http://127.0.0.1:{web_port}"
+        auth = "Basic " + base64.b64encode(("admin:" + values["admin"]).encode()).decode()
+        try:
+            token = api(base, "/api/v2/token", authorization=auth)["access_token"]
+        except HTTPError as exc:
+            raise RuntimeError("El administrador existente no coincide. No se ha cambiado ninguna contraseña; usa WebAdmin.") from None
+        bearer = "Bearer " + token
+        try:
+            existing = api(base, "/api/v2/users/aula", authorization=bearer)
+        except HTTPError as exc:
+            if exc.code != 404:
+                raise
+            existing = None
+        if existing is None:
+            user = {"username": "aula", "status": 1, "password": values["aula"],
+                    "home_dir": "/srv/sftpgo/data/aula", "permissions": {"/": ["list", "upload", "download"]},
+                    "filesystem": {"provider": 0}}
+            api(base, "/api/v2/users", user, authorization=bearer)
+        elif existing.get("home_dir") != "/srv/sftpgo/data/aula":
+            raise RuntimeError("El usuario aula tiene otro directorio; revisa WebAdmin.")
+        user_auth = "Basic " + base64.b64encode(("aula:" + values["aula"]).encode()).decode()
+        try:
+            api(base, "/api/v2/user/token", authorization=user_auth)["access_token"]
+        except HTTPError:
+            raise RuntimeError("La cuenta aula existente no coincide; no se ha cambiado su contraseña.") from None
+    finally:
+        # Retirar la contraseña de inicialización del entorno del contenedor.
+        run(COMPOSE, "up", "-d", "--force-recreate")
+        await_server(web_port, sftp_port)
+    print("Cuentas del laboratorio preparadas: admin (administrador) y aula (cliente).", flush=True)
+    print(f"Contraseñas guardadas SOLO en este equipo, permisos 600: {credentials}", flush=True)
+    print("Para consultarlas: cat .servidor/credenciales-aula.json", flush=True)
+
+
 def examples():
     prepare()
     sample = b"ArchivoClaro: documento ficticio de prueba.\n" * 100
@@ -157,6 +218,7 @@ def examples():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["iniciar", "detener", "estado", "panel", "diagnostico", "configurar", "ejemplos", "registros", "red"], nargs="?", default="iniciar")
+    parser.add_argument("--preparar-aula", action="store_true", help="crear admin y aula con contraseñas aleatorias en una instalación nueva de Linux")
     parser.add_argument("--no-browser", action="store_true", help="no abrir navegador; útil en Ubuntu Server")
     parser.add_argument("--solo-servidor", action="store_true", help="iniciar SFTPGo sin abrir ArchivoClaro")
     parser.add_argument("--port", type=port, default=8765, help="puerto de ArchivoClaro")
@@ -166,6 +228,8 @@ def main():
     parser.add_argument("--lan-ip", help="elegir una IPv4 privada del equipo; implica --lan")
     parser.add_argument("--lan-port", type=port, default=8443, help="puerto HTTPS del cliente web LAN")
     args = parser.parse_args()
+    if args.preparar_aula and args.action != "iniciar":
+        parser.error("--preparar-aula solo se utiliza con iniciar.")
     lan = bool(args.lan or args.lan_ip) and args.action in ("iniciar", "panel", "diagnostico")
     if lan and args.lan_port in (args.port, args.web_port, args.sftp_port):
         parser.error("El puerto HTTPS LAN debe ser distinto de los otros tres.")
@@ -230,6 +294,8 @@ def main():
         if args.action in ("iniciar", "panel") and not args.solo_servidor and not available(args.port):
             raise RuntimeError(f"El puerto {args.port} está ocupado. Cierra la instancia anterior o usa --port 8766.")
         if args.action == "iniciar":
+            if args.preparar_aula:
+                prepare_aula(args.web_port, args.sftp_port, env)
             prepare()
             # Valida el archivo Compose antes de crear o actualizar el contenedor.
             if lan:
@@ -257,7 +323,8 @@ def main():
         print(f"\nSFTPGo WebAdmin: http://127.0.0.1:{args.web_port}/web/admin", flush=True)
         print(f"SFTPGo WebClient: http://127.0.0.1:{args.web_port}/web/client", flush=True)
         print(f"SFTP: 127.0.0.1:{args.sftp_port}", flush=True)
-        print("Primera vez: crea un administrador en WebAdmin; después ejecuta configurar en otra terminal para crear el usuario aula.", flush=True)
+        if not args.preparar_aula:
+            print("Primera vez: crea un administrador en WebAdmin; después ejecuta configurar en otra terminal para crear el usuario aula.", flush=True)
         print(f"Carpeta del usuario aula: {SHARED}", flush=True)
         if args.solo_servidor:
             return 0

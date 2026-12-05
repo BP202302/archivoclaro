@@ -81,3 +81,15 @@ jobs:
           ssh -V
       - name: Validar IP real, cambio de IP y aislamiento de administración
         run: python scripts/verificar_red.py
+
+  aula-integration:
+    name: Ubuntu / cuentas de aula automáticas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probar creación y autenticación reales
+        run: python scripts/verificar_cuentas.py
